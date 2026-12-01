@@ -43,7 +43,7 @@ export default function Home() {
         <View />
         <p className="mt-16 max-w-2xl text-xs text-ink-soft">
           {/* Prototype with fictional data, saved only in this browser. Matching uses simple symptom overlap as a stand-in for a trained model. Do not enter real patient information.{' '} */}
-          <Link href="/admin" className="inline-flex min-h-11 items-center underline">Demo tools</Link>
+          {/* <Link href="/admin" className="inline-flex min-h-11 items-center underline">Demo tools</Link> */}
         </p>
       </main>
       <BottomBar />
