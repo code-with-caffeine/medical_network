@@ -59,7 +59,7 @@ function useNav() {
 const Badge = ({ n }) => n > 0 ? <span className="ml-1.5 min-w-5 rounded-full bg-brand px-1.5 text-center text-xs text-white" aria-label={`${n} new`}>{n}</span> : null;
 
 export function TopBar() {
-  const { mode, go } = useApp();
+  const { mode, go, user, setAuthModal, logout } = useApp();
   const { items, active, badge } = useNav();
   return (
     <header className="sticky top-0 z-20 border-b border-rule bg-mist/95 backdrop-blur">
@@ -77,6 +77,20 @@ export function TopBar() {
           <button onClick={() => go(mode === 'doctor' ? 'find' : 'd/requests')} className="min-h-11 rounded-md px-3 text-sm font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline">
             {mode === 'doctor' ? 'Patient view' : "I'm a doctor"}
           </button>
+          {user ? (
+            <button onClick={logout} title={`Signed in as ${user.email}`} className="min-h-11 rounded-md px-3 text-sm font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline">
+              Sign out ({user.name.split(' ')[0]})
+            </button>
+          ) : (
+            <>
+              <button onClick={() => setAuthModal('login')} className="min-h-11 rounded-md px-3 text-sm font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline">
+                Sign in
+              </button>
+              <button onClick={() => setAuthModal('register')} className="min-h-11 rounded-md border border-brand px-3 text-sm font-medium text-brand hover:bg-brand/5">
+                Sign up
+              </button>
+            </>
+          )}
           <DarkToggle />
           <Bell />
         </div>

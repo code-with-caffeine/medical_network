@@ -55,3 +55,94 @@ export function ProfileModal() {
     </Modal>
   );
 }
+
+export function AuthModal() {
+  const { authModal, setAuthModal, login, register } = useApp();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('patient');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (!authModal) return null;
+  const isRegister = authModal === 'register';
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      if (isRegister) {
+        await register({ name, email, password, role });
+      } else {
+        await login({ email, password });
+      }
+      setName('');
+      setEmail('');
+      setPassword('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Authentication failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title={isRegister ? 'Sign up' : 'Sign in'} onClose={() => { setError(''); setAuthModal(null); }}>
+      <form onSubmit={submit} className="space-y-3">
+        <div className="flex gap-2 border-b border-rule pb-2" role="tablist" aria-label="Authentication mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isRegister}
+            onClick={() => { setError(''); setAuthModal('login'); }}
+            className={`min-h-10 rounded-md px-3 text-sm font-medium ${!isRegister ? 'bg-brand text-white' : 'text-ink-soft hover:text-ink'}`}
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isRegister}
+            onClick={() => { setError(''); setAuthModal('register'); }}
+            className={`min-h-10 rounded-md px-3 text-sm font-medium ${isRegister ? 'bg-brand text-white' : 'text-ink-soft hover:text-ink'}`}
+          >
+            Sign up
+          </button>
+        </div>
+        <h2 className={h2}>{isRegister ? 'Create an optional account' : 'Sign in'}</h2>
+        <p className="text-sm text-ink-soft">
+          {isRegister
+            ? 'Save your journal, messages, and requests across devices. Anything from this session moves with you.'
+            : 'Optional — access your saved journal, requests, and messages across devices.'}
+        </p>
+        {isRegister && (
+          <input autoFocus aria-label="Full name" className={inp} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} required />
+        )}
+        <input autoFocus={!isRegister} type="email" aria-label="Email" className={inp} placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input type="password" aria-label="Password" className={inp} placeholder="Password (min 6 characters)" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        {isRegister && (
+          <select aria-label="Account type" className={inp} value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="patient">Patient</option>
+            <option value="doctor">Doctor</option>
+          </select>
+        )}
+        {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => { setError(''); setAuthModal(isRegister ? 'login' : 'register'); }}
+            className="text-sm font-medium text-brand underline underline-offset-2"
+          >
+            {isRegister ? 'Already have an account? Sign in' : 'New here? Create account'}
+          </button>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { setError(''); setAuthModal(null); }} className={btn2}>Cancel</button>
+            <button disabled={busy} className={btn}>{busy ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}</button>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}

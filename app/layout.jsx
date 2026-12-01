@@ -1,10 +1,10 @@
 import './globals.css';
 import { AppProvider } from '../lib/store';
 import { Toast } from '../components/ui';
-import { RequestModal, ProfileModal } from '../components/Modals';
+import { RequestModal, ProfileModal, AuthModal } from '../components/Modals';
 
 export const metadata = {
-  title: 'MedMatch',
+  title: 'Humraahi',
   description: 'Find people who have been where you are.',
 };
 
@@ -21,6 +21,7 @@ export default function RootLayout({ children }) {
           {children}
           <RequestModal />
           <ProfileModal />
+          <AuthModal />
           <Toast />
         </AppProvider>
       </body>

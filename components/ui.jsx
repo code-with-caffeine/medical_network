@@ -56,7 +56,7 @@ export function Modal({ title, onClose, children }) {
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-xl [background:var(--surface-overlay)] p-5 sm:rounded-xl">
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-xl border border-rule [background:var(--surface-overlay,var(--surface))] p-5 shadow-xl sm:rounded-xl">
         {children}
       </div>
     </div>

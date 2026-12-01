@@ -62,8 +62,8 @@ export default function Admin() {
 
       <section className="mt-10">
         <h2 className={h2}>Demo data</h2>
-        <p className="mt-1 text-sm text-ink-soft">Everything is stored in this browser only.</p>
-        <button onClick={() => confirm('Reset all demo data in this browser?') && resetDemo()} className={`mt-3 ${btn2}`}>Reset demo data</button>
+        <p className="mt-1 text-sm text-ink-soft">Stored in MongoDB and scoped to your session.</p>
+        <button onClick={() => confirm('Reset all demo data?') && resetDemo()} className={`mt-3 ${btn2}`}>Reset demo data</button>
       </section>
     </main>
   );
