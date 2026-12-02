@@ -164,24 +164,39 @@ export async function mergeAnonToUser(anonOwnerKey: string, userOwnerKey: string
     }
   }
 
-  const anonThreads = await ThreadModel.find({ ownerKey: anonOwnerKey }).lean();
-  for (const thread of anonThreads) {
-    const existing = await ThreadModel.findOne({ ownerKey: userOwnerKey, caseId: thread.caseId }).lean();
+  // Update threads where this anonymous session was recipient, sender, or unread target
+  await ThreadModel.updateMany({ recipientKey: anonOwnerKey }, { $set: { recipientKey: userOwnerKey } });
+  await ThreadModel.updateMany(
+    { 'messages.senderKey': anonOwnerKey },
+    { $set: { 'messages.$[elem].senderKey': userOwnerKey } },
+    { arrayFilters: [{ 'elem.senderKey': anonOwnerKey }] }
+  );
+  await ThreadModel.updateMany({ unreadBy: anonOwnerKey }, { $addToSet: { unreadBy: userOwnerKey } });
+  await ThreadModel.updateMany({ unreadBy: anonOwnerKey }, { $pull: { unreadBy: anonOwnerKey } });
+
+  const anonStartedThreads = await ThreadModel.find({ starterKey: anonOwnerKey }).lean();
+  for (const thread of anonStartedThreads) {
+    const existing = await ThreadModel.findOne({ caseId: thread.caseId, starterKey: userOwnerKey }).lean();
     if (!existing) {
-      await ThreadModel.updateOne({ _id: thread._id }, { $set: { ownerKey: userOwnerKey } });
+      await ThreadModel.updateOne({ id: thread.id }, { $set: { starterKey: userOwnerKey } });
     } else {
-      const mergedMsgs = [...existing.messages, ...thread.messages].sort((a, b) => a.ts - b.ts);
+      const seenIds = new Set(existing.messages.map((m) => m.id));
+      const mergedMsgs = [
+        ...existing.messages,
+        ...thread.messages.filter((m) => !seenIds.has(m.id)),
+      ].sort((a, b) => a.ts - b.ts);
+      const mergedUnread = Array.from(new Set([...(existing.unreadBy || []), ...(thread.unreadBy || [])]));
       await ThreadModel.updateOne(
-        { _id: existing._id },
+        { id: existing.id },
         {
           $set: {
             messages: mergedMsgs,
-            unread: existing.unread || thread.unread,
+            unreadBy: mergedUnread,
             updatedAt: Math.max(existing.updatedAt, thread.updatedAt),
           },
         }
       );
-      await ThreadModel.deleteOne({ _id: thread._id });
+      await ThreadModel.deleteOne({ id: thread.id });
     }
   }
 

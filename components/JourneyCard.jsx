@@ -36,7 +36,7 @@ export default function JourneyCard({ x }) {
       <p className="mt-2 text-sm text-ink-soft">{mine.length > 0 && <>Shares <b className="font-medium text-ink">{shared} of your {mine.length}</b> symptoms. </>}{who}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         {doc && <button onClick={() => setModalDoc(doc.id)} disabled={!doc.accepting} className={`${btn2} !min-h-10`}>{doc.accepting ? 'Request consultation' : 'Not accepting patients'}</button>}
-        {x.src === 'patient' && (x.open
+        {x.src === 'patient' && !x.mine && (x.open
           ? <button onClick={() => openThread(x.id)} className={`${btn2} !min-h-10`}>Message this peer</button>
           : <span className="text-sm text-ink-soft">Not open to messages</span>)}
         <button onClick={() => toggleSave(x.id)} aria-pressed={saved.includes(x.id)} className={lnk}>{saved.includes(x.id) ? 'Saved' : 'Save'}</button>

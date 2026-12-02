@@ -50,15 +50,20 @@ export interface RequestDoc {
 }
 
 export interface ThreadMessage {
-  from: 'me' | 'peer';
+  id: string;
+  senderKey: string;
   text: string;
   ts: number;
 }
 
 export interface ThreadDoc {
-  ownerKey: string;
+  id: string;
   caseId: number;
-  unread: boolean;
+  starterKey: string;
+  recipientKey: string | null;
+  starterAlias: string;
+  recipientAlias: string;
+  unreadBy: string[];
   messages: ThreadMessage[];
   updatedAt: number;
 }
@@ -160,7 +165,8 @@ const RequestSchema = new Schema<RequestDoc>(
 
 const ThreadMessageSchema = new Schema<ThreadMessage>(
   {
-    from: { type: String, enum: ['me', 'peer'], required: true },
+    id: { type: String, required: true },
+    senderKey: { type: String, required: true },
     text: { type: String, required: true },
     ts: { type: Number, required: true },
   },
@@ -169,15 +175,19 @@ const ThreadMessageSchema = new Schema<ThreadMessage>(
 
 const ThreadSchema = new Schema<ThreadDoc>(
   {
-    ownerKey: { type: String, required: true, index: true },
-    caseId: { type: Number, required: true },
-    unread: { type: Boolean, default: false },
+    id: { type: String, required: true, unique: true },
+    caseId: { type: Number, required: true, index: true },
+    starterKey: { type: String, required: true, index: true },
+    recipientKey: { type: String, default: null, index: true },
+    starterAlias: { type: String, required: true },
+    recipientAlias: { type: String, required: true },
+    unreadBy: { type: [String], default: [] },
     messages: { type: [ThreadMessageSchema], default: [] },
     updatedAt: { type: Number, default: () => Date.now() },
   },
   { versionKey: false }
 );
-ThreadSchema.index({ ownerKey: 1, caseId: 1 }, { unique: true });
+ThreadSchema.index({ caseId: 1, starterKey: 1 }, { unique: true });
 
 const JournalEntrySchema = new Schema<JournalEntryDoc>(
   {

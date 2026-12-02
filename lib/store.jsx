@@ -30,6 +30,7 @@ export function AppProvider({ children }) {
   const [doctors, setDoctors] = useState(SEED_DOCTORS);
   const [requests, setRequests] = useState([]);
   const [threads, setThreads] = useState({});
+  const [threadMeta, setThreadMeta] = useState({});
   const [unread, setUnread] = useState({});
   const [saved, setSaved] = useState([]);
   const [leads, setLeads] = useState({});
@@ -65,6 +66,7 @@ export function AppProvider({ children }) {
     if (d.doctors) setDoctors(d.doctors);
     if (d.requests) setRequests(d.requests);
     if (d.threads) setThreads(d.threads);
+    if (d.threadMeta) setThreadMeta(d.threadMeta);
     if (d.unread) setUnread(d.unread);
     if (d.saved) setSaved(d.saved);
     if (d.leads) setLeads(d.leads);
@@ -116,6 +118,41 @@ export function AppProvider({ children }) {
       });
     return () => { active = false; };
   }, []);
+
+  // Poll for incoming peer messages and notifications
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    const sync = () => {
+      if (document.visibilityState !== 'visible') return;
+      api('/api/threads')
+        .then((data) => {
+          if (cancelled) return;
+          if (data.threads) setThreads(data.threads);
+          if (data.threadMeta) setThreadMeta(data.threadMeta);
+          if (data.notes) setNotes(data.notes);
+          if (data.unread) {
+            const nextUnread = { ...data.unread };
+            const cur = live.current;
+            if (cur.route === 'messages' && cur.activeThread && nextUnread[cur.activeThread]) {
+              nextUnread[cur.activeThread] = false;
+              api(`/api/threads/${cur.activeThread}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ unread: false }),
+              }).catch(() => {});
+            }
+            setUnread(nextUnread);
+          }
+        })
+        .catch(() => {});
+    };
+    const intervalMs = route === 'messages' ? 4000 : 12000;
+    const id = setInterval(sync, intervalMs);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [ready, route]);
 
   // Toast with optional action (used for Undo)
   useEffect(() => {
@@ -232,48 +269,68 @@ export function AppProvider({ children }) {
     api('/api/requests/seen', { method: 'POST' }).catch(() => {});
   };
 
-  // ---- Peer chat (replies are simulated and persisted)
-  const selectThread = (id) => {
-    setActiveThread(id);
-    setUnread((u) => (u[id] ? { ...u, [id]: false } : u));
-    api(`/api/threads/${id}`, { method: 'PATCH', body: JSON.stringify({ unread: false }) }).catch(() => {});
+  // ---- Peer chat (real two-way messaging in MongoDB; sample journeys keep demo replies)
+  const selectThread = (threadId) => {
+    setActiveThread(threadId);
+    setUnread((u) => (u[threadId] ? { ...u, [threadId]: false } : u));
+    api(`/api/threads/${threadId}`, { method: 'PATCH', body: JSON.stringify({ unread: false }) }).catch(() => {});
   };
 
-  const openThread = (id) => {
-    setThreads((t) => (t[id] ? t : { ...t, [id]: [] }));
-    api(`/api/threads/${id}`, { method: 'POST' }).catch(() => {});
-    selectThread(id);
-    go('messages');
-  };
-
-  const sendMsg = (id, text) => {
-    const k = cases.find((x) => x.id === id);
-    if (!k) return;
-    const n = (threads[id] || []).filter((m) => m.from === 'me').length;
-    const ts = Date.now();
-    setThreads((t) => ({ ...t, [id]: [...(t[id] || []), { from: 'me', text, ts }] }));
-    api(`/api/threads/${id}/messages`, {
-      method: 'POST',
-      body: JSON.stringify({ from: 'me', text, ts }),
-    }).catch(() => {});
-
-    const replies = [
-      `Hi, glad you reached out. ${k.tx.toLowerCase()} ${k.out === 'improved' ? 'made a real difference' : k.out === 'partial' ? 'helped a little' : 'did not do much'} for me.`,
-      'It took a few weeks to notice anything. Keeping a daily symptom log helped me and my doctor.',
-      'Please check with your own doctor before trying anything. Everyone responds differently.',
-    ];
-    setTimeout(() => {
-      const replyText = replies[Math.min(n, replies.length - 1)];
-      const replyTs = Date.now();
-      const viewing = live.current.route === 'messages' && live.current.activeThread === id;
-      setThreads((t) => ({ ...t, [id]: [...(t[id] || []), { from: 'peer', text: replyText, ts: replyTs }] }));
-      if (!viewing) setUnread((u) => ({ ...u, [id]: true }));
-      api(`/api/threads/${id}/messages`, {
+  const openThread = async (caseId) => {
+    try {
+      const data = await api('/api/threads', {
         method: 'POST',
-        body: JSON.stringify({ from: 'peer', text: replyText, ts: replyTs, unread: !viewing }),
-      }).catch(() => {});
-      addNote(`${k.alias} replied to your message`);
-    }, 1200);
+        body: JSON.stringify({ caseId }),
+      });
+      if (data.threads) setThreads(data.threads);
+      if (data.threadMeta) setThreadMeta(data.threadMeta);
+      if (data.unread) setUnread(data.unread);
+      selectThread(data.threadId);
+      go('messages');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not open conversation');
+    }
+  };
+
+  const sendMsg = (threadId, text) => {
+    const meta = threadMeta[threadId];
+    const k = meta ? cases.find((x) => x.id === meta.caseId) : null;
+    const msgId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const ts = Date.now();
+    const myMsgCount = (threads[threadId] || []).filter((m) => m.from === 'me').length;
+
+    setThreads((t) => ({ ...t, [threadId]: [...(t[threadId] || []), { id: msgId, from: 'me', text, ts }] }));
+    api(`/api/threads/${threadId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ id: msgId, text, ts }),
+    }).catch((err) => {
+      notify(err instanceof Error ? err.message : 'Failed to send message');
+    });
+
+    // Only simulate sample replies for fictional seed journeys (no real human owner).
+    if (meta && !meta.isRealPeer && k) {
+      const replies = [
+        `Hi, glad you reached out. ${k.tx.toLowerCase()} ${k.out === 'improved' ? 'made a real difference' : k.out === 'partial' ? 'helped a little' : 'did not do much'} for me.`,
+        'It took a few weeks to notice anything. Keeping a daily symptom log helped me and my doctor.',
+        'Please check with your own doctor before trying anything. Everyone responds differently.',
+      ];
+      setTimeout(() => {
+        const replyId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const replyText = replies[Math.min(myMsgCount, replies.length - 1)];
+        const replyTs = Date.now();
+        const viewing = live.current.route === 'messages' && live.current.activeThread === threadId;
+        setThreads((t) => ({
+          ...t,
+          [threadId]: [...(t[threadId] || []), { id: replyId, from: 'peer', text: replyText, ts: replyTs }],
+        }));
+        if (!viewing) setUnread((u) => ({ ...u, [threadId]: true }));
+        api(`/api/threads/${threadId}/messages`, {
+          method: 'POST',
+          body: JSON.stringify({ id: replyId, demoReply: true, text: replyText, ts: replyTs, unread: !viewing }),
+        }).catch(() => {});
+        addNote(`${meta.peerAlias} replied to your message`);
+      }, 1200);
+    }
   };
 
   // ---- Cases and moderation
@@ -409,7 +466,7 @@ export function AppProvider({ children }) {
     try {
       Object.keys(localStorage).filter((k) => k.startsWith('mm-draft-')).forEach((k) => localStorage.removeItem(k));
     } catch {}
-    setCases(SEED); setDoctors(SEED_DOCTORS); setRequests([]); setThreads({}); setUnread({}); setSaved([]); setLeads({});
+    setCases(SEED); setDoctors(SEED_DOCTORS); setRequests([]); setThreads({}); setThreadMeta({}); setUnread({}); setSaved([]); setLeads({});
     setJournal([]); setReports([]); setNotes([]); setSearched(null); setPicked([]); setActiveThread(null); setMe('d1');
     api('/api/demo/reset', { method: 'POST' })
       .then((data) => applyBootstrap(data))
@@ -419,7 +476,7 @@ export function AppProvider({ children }) {
 
   const value = {
     ready, user, authModal, setAuthModal, login, register, logout,
-    cases, doctors, requests, threads, unread, saved, leads, journal, reports, notes, hidden,
+    cases, doctors, requests, threads, threadMeta, unread, saved, leads, journal, reports, notes, hidden,
     route, mode, go, picked, setPicked, searched, modalDoc, setModalDoc, profileDoc, setProfileDoc,
     activeThread, selectThread, shareDraft, setShareDraft, me, setMe, toast, dismissToast,
     notify, addNote, markNotesRead, search, toggleSave, sendRequest, cancelRequest, decide, markRequestsSeen,

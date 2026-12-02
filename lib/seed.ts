@@ -18,9 +18,11 @@ import {
   type UserStateDoc,
 } from './models';
 import type { Identity } from './auth';
+import { ensureThreadSchemaReady, formatThreadsForViewer } from './threads';
 
 /** Seed doctors and baseline cases once when the database is empty. */
 export async function ensureSeeded(): Promise<void> {
+  await ensureThreadSchemaReady();
   const [doctorCount, caseCount] = await Promise.all([
     DoctorModel.estimatedDocumentCount(),
     CaseModel.estimatedDocumentCount(),
@@ -51,7 +53,7 @@ export async function resetDemoData(ownerKey: string): Promise<void> {
     DoctorModel.deleteMany({}),
     CaseModel.deleteMany({}),
     RequestModel.deleteMany({ ownerKey }),
-    ThreadModel.deleteMany({ ownerKey }),
+    ThreadModel.deleteMany({ $or: [{ starterKey: ownerKey }, { recipientKey: ownerKey }] }),
     JournalEntryModel.deleteMany({ ownerKey }),
     ReportModel.deleteMany({}),
     NotificationModel.deleteMany({ ownerKey }),
@@ -70,7 +72,9 @@ export async function buildBootstrapPayload(identity: Identity) {
       DoctorModel.find({}, { _id: 0 }).sort({ createdAt: 1 }).lean<DoctorDoc[]>(),
       CaseModel.find({}, { _id: 0 }).sort({ ts: 1 }).lean<CaseDoc[]>(),
       RequestModel.find({ ownerKey }, { _id: 0 }).sort({ ts: -1 }).lean<RequestDoc[]>(),
-      ThreadModel.find({ ownerKey }, { _id: 0 }).lean<ThreadDoc[]>(),
+      ThreadModel.find({ $or: [{ starterKey: ownerKey }, { recipientKey: ownerKey }] }, { _id: 0 })
+        .sort({ updatedAt: -1 })
+        .lean<ThreadDoc[]>(),
       JournalEntryModel.find({ ownerKey }, { _id: 0 }).sort({ date: 1 }).lean<JournalEntryDoc[]>(),
       ReportModel.find({}, { _id: 0 }).sort({ ts: -1 }).lean<ReportDoc[]>(),
       NotificationModel.find({ ownerKey }, { _id: 0 }).sort({ ts: -1 }).limit(30).lean<NotificationDoc[]>(),
@@ -111,13 +115,8 @@ export async function buildBootstrapPayload(identity: Identity) {
     };
   });
 
-  const threads: Record<string, ThreadDoc['messages']> = {};
-  const unread: Record<string, boolean> = {};
-  for (const t of threadDocs) {
-    const key = String(t.caseId);
-    threads[key] = t.messages || [];
-    if (t.unread) unread[key] = true;
-  }
+  const casesById = new Map(caseDocs.map((c) => [c.id, c]));
+  const { threads, threadMeta, unread } = formatThreadsForViewer(ownerKey, threadDocs, casesById);
 
   return {
     user,
@@ -125,6 +124,7 @@ export async function buildBootstrapPayload(identity: Identity) {
     doctors,
     requests: requestDocs,
     threads,
+    threadMeta,
     unread,
     saved: userState?.saved || [],
     leads,
