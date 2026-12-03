@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { useApp } from '../lib/store';
 import { OUT } from '../lib/data';
-import { Chips, btn, lnk, inp, h1, h2, BackLink, useDraft } from './ui';
+import { Chips, btn, lnk, inp, box, h1, h2, BackLink, useDraft } from './ui';
 
 const BLANK = { cond: '', tx: '', out: 'improved', sym: [], open: true, consent: false };
 
@@ -29,7 +29,7 @@ export default function ShareTab() {
     <div className="grid gap-10 md:grid-cols-2">
       <section>
         <BackLink to="find">{searched ? 'Back to results' : 'Back to Find'}</BackLink>
-        <h1 className={h1}>Share your journey</h1>
+        <h1 className={h1}>Share your <span className="rounded-xl bg-hl px-2 text-ink [box-decoration-break:clone]">journey</span></h1>
         <p className="mt-2 text-ink-soft">Anonymous, and your draft is saved as you type.</p>
         <form onSubmit={submit} className="mt-5 space-y-4">
           <input aria-label="Diagnosis" className={inp} placeholder="Diagnosis (for example, POTS)" value={f.cond} onChange={(e) => setF({ ...f, cond: e.target.value })} />
@@ -46,9 +46,9 @@ export default function ShareTab() {
       <section className="md:pt-12">
         <h2 className={h2}>Your shared journeys</h2>
         {mine.length === 0 && <p className="mt-2 text-ink-soft">Nothing shared yet. Your journey helps others with the same symptoms.</p>}
-        <ul className="mt-2 divide-y divide-rule border-y border-rule empty:hidden">
+        <ul className="mt-2 space-y-3 empty:hidden">
           {mine.map((x) => (
-            <li key={x.id} className="py-3 text-sm">
+            <li key={x.id} className={`${box} p-4 text-sm`}>
               <p className="font-medium">{x.cond}: {x.tx}</p>
               <p className="text-ink-soft">{x.sym.join(', ')}. Outcome: {OUT[x.out]}. Messages {x.open ? 'on' : 'off'}.</p>
               <button onClick={() => removeCase(x.id, 'Journey deleted')} className={lnk}>Delete</button>

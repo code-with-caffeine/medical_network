@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../lib/store';
 import { time } from '../lib/data';
-import { btn, lnk, inp, box, h1, h2, Status } from './ui';
+import { btn, btn2, lnk, inp, box, h1, h2, Status } from './ui';
 
 export default function MessagesTab() {
   const {
@@ -51,7 +51,10 @@ export default function MessagesTab() {
         {ids.length === 0 ? (
           <div className="mt-4 max-w-xl">
             <p className="text-ink-soft">No conversations yet. Find a journey and choose Message this peer, or share your own journey with messages enabled.</p>
-            <button onClick={() => go('find')} className={`${btn} mt-3`}>Find journeys</button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button onClick={() => go('find')} className={btn}>Find journeys</button>
+              <button onClick={() => go('share')} className={btn2}>Share my journey</button>
+            </div>
           </div>
         ) : (
           <div className="mt-6 grid gap-4 md:grid-cols-[14rem_1fr]">
@@ -89,7 +92,7 @@ export default function MessagesTab() {
                   {len === 0 && <p className="text-sm text-ink-soft">Say hello. Do not share names, phone numbers or other identifying details.</p>}
                   {messages.map((m, i) => (
                     <div key={m.id || i} className={`flex ${m.from === 'me' ? 'justify-end' : ''}`}>
-                      <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.from === 'me' ? 'bg-brand text-white' : 'bg-mist'}`}>
+                      <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${m.from === 'me' ? 'bg-brand text-white' : 'border border-rule bg-mist text-ink'}`}>
                         {m.text}<span className="ml-2 text-xs opacity-70">{time(m.ts)}</span>
                       </div>
                     </div>
@@ -119,7 +122,7 @@ export default function MessagesTab() {
               <div className="flex items-center justify-between"><span className="font-medium">{doctors[r.doc]?.name}</span><Status s={r.status} /></div>
               <p className="text-ink-soft">Preferred time: {r.slot}. Symptoms shared: {r.symptoms.join(', ') || 'none'}.</p>
               {r.msg && <p className="mt-1">“{r.msg}”</p>}
-              {r.status === 'accepted' && <p className="mt-1 font-medium text-brand">Accepted. The clinic will contact you for a {r.slot.toLowerCase()} slot.</p>}
+              {r.status === 'accepted' && <p className="mt-1 font-medium text-brand">Accepted. The clinic will contact you for a slot {r.slot.toLowerCase()} .</p>}
               {r.status === 'pending' && <button onClick={() => cancelRequest(r.id)} className={lnk}>Cancel request</button>}
             </li>
           ))}

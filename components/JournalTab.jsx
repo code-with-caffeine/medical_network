@@ -6,6 +6,15 @@ import { Chips, btn, btn2, lnk, inp, box, h1, h2, Empty, useDraft } from './ui';
 
 const ms = (d) => new Date(`${d}T00:00:00`).getTime();
 const avg = (a) => (a.length ? a.reduce((s, e) => s + e.sev, 0) / a.length : null);
+const MOOD = (n) => (n <= 1 ? ['😄', 'Feeling great'] : n <= 3 ? ['🙂', 'Pretty good'] : n <= 5 ? ['😐', 'So-so'] : n <= 7 ? ['😟', 'Rough day'] : ['😣', 'Really tough']);
+const tone = (i) => (i <= 3 ? 'bg-mint text-mint-ink' : i <= 6 ? 'bg-sun text-sun-ink' : 'bg-coral text-coral-ink');
+const streakOf = (entries) => {
+  const days = new Set(entries.map((e) => e.date)); if (!days.size) return 0;
+  const d = new Date(`${todayStr()}T00:00:00`); if (!days.has(todayStr())) d.setDate(d.getDate() - 1);
+  let n = 0; const key = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  while (days.has(key(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+};
 const f1 = (n) => (n === null ? 'n/a' : n.toFixed(1));
 
 function Chart({ entries }) {
@@ -16,12 +25,12 @@ function Chart({ entries }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Symptom severity from ${fmtDate(entries[0].date)} to ${fmtDate(entries[n - 1].date)}`} className="w-full">
       {[0, 5, 10].map((v) => (
-        <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#D5DDE3" /><text x={L - 6} y={y(v) + 4} fontSize="11" textAnchor="end" fill="#4B5C66">{v}</text></g>
+        <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--color-rule)" /><text x={L - 6} y={y(v) + 4} fontSize="11" textAnchor="end" fill="var(--color-ink-soft)">{v}</text></g>
       ))}
-      <polyline fill="none" stroke="#34408F" strokeWidth="2" points={entries.map((e) => `${x(e)},${y(e.sev)}`).join(' ')} />
-      {entries.map((e) => <circle key={e.id} cx={x(e)} cy={y(e.sev)} r="3.5" fill="#34408F"><title>{fmtDate(e.date)}: {e.sev}/10</title></circle>)}
-      <text x={L} y={H - 6} fontSize="11" fill="#4B5C66">{fmtDate(entries[0].date)}</text>
-      {n > 1 && <text x={W - R} y={H - 6} fontSize="11" textAnchor="end" fill="#4B5C66">{fmtDate(entries[n - 1].date)}</text>}
+      <polyline fill="none" stroke="var(--color-brand)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" points={entries.map((e) => `${x(e)},${y(e.sev)}`).join(' ')} />
+      {entries.map((e) => <circle key={e.id} cx={x(e)} cy={y(e.sev)} r="4.5" fill="var(--color-brand)" stroke="var(--surface)" strokeWidth="2"><title>{fmtDate(e.date)}: {e.sev}/10</title></circle>)}
+      <text x={L} y={H - 6} fontSize="11" fill="var(--color-ink-soft)">{fmtDate(entries[0].date)}</text>
+      {n > 1 && <text x={W - R} y={H - 6} fontSize="11" textAnchor="end" fill="var(--color-ink-soft)">{fmtDate(entries[n - 1].date)}</text>}
     </svg>
   );
 }
@@ -32,6 +41,7 @@ export default function JournalTab() {
   const [date, setDate] = useState('');
   useEffect(() => { setDate(todayStr()); }, []);
 
+  const streak = useMemo(() => streakOf(journal), [journal]);
   const entries = useMemo(() => [...journal].sort((a, b) => a.date.localeCompare(b.date)), [journal]);
   const stats = useMemo(() => {
     if (!entries.length) return null;
@@ -62,24 +72,26 @@ export default function JournalTab() {
   return (
     <div className="space-y-10">
       <section className="max-w-2xl">
-        <h1 className={h1}>How are you today?</h1>
+        {streak > 1 && <p className="bounce-in mb-3 inline-flex items-center gap-2 rounded-full bg-sun px-3.5 py-1.5 text-sm font-semibold text-sun-ink"><span aria-hidden="true">🔥</span> {streak}-day streak. Keep it going!</p>}
+        <h1 className={h1}>How are you <span className="rounded-xl bg-hl px-2 text-ink [box-decoration-break:clone]">today</span>?</h1>
         <p className="mt-2 text-ink-soft">A private daily log. It never appears in search unless you choose to turn it into a shared journey.</p>
         <form onSubmit={submit} className="mt-6 space-y-5">
           <div role="radiogroup" aria-label="Severity today, 0 is none and 10 is the worst">
             <div className="flex flex-wrap gap-2">
               {Array.from({ length: 11 }, (_, i) => (
                 <button key={i} type="button" role="radio" aria-checked={f.sev === i} onClick={() => setF({ ...f, sev: i })}
-                  className={`h-11 w-11 rounded-md border text-base ${f.sev === i ? 'border-brand bg-brand text-white' : 'border-rule [background:var(--surface)] hover:border-brand'}`}>{i}</button>
+                  className={`pop h-11 w-11 rounded-full border-2 text-base font-semibold ${f.sev === i ? 'bounce-in scale-110 border-brand bg-brand text-white' : `border-transparent ${tone(i)} hover:-translate-y-0.5 hover:border-brand`}`}>{i}</button>
               ))}
             </div>
-            <p className="mt-1 flex justify-between text-sm text-ink-soft" style={{ maxWidth: '31rem' }}><span>None</span><span>Worst</span></p>
+            <p className="mt-2 flex justify-between text-sm text-ink-soft" style={{ maxWidth: '31rem' }}><span>None</span><span>Worst</span></p>
+            <p className="mt-2 min-h-7 text-lg font-semibold" aria-live="polite">{f.sev !== null && <span key={f.sev} className="bounce-in inline-block"><span aria-hidden="true">{MOOD(f.sev)[0]}</span> {MOOD(f.sev)[1]}</span>}</p>
           </div>
           <div>
             <p className="mb-2 text-sm text-ink-soft">What are you noticing?</p>
             <Chips picked={f.sym} setPicked={(sym) => setF({ ...f, sym })} />
           </div>
           <details className="text-sm">
-            <summary className="min-h-10 cursor-pointer py-2 text-brand underline underline-offset-2">Add treatment, note or change the date</summary>
+            <summary className="min-h-10 cursor-pointer py-2 font-semibold text-brand underline decoration-2 underline-offset-4">Add treatment, note or change the date</summary>
             <div className="mt-2 space-y-3">
               <input aria-label="Treatment or routine today" className={inp} placeholder="Treatment or routine today (optional)" value={f.tx} onChange={(e) => setF({ ...f, tx: e.target.value })} />
               <input aria-label="Note" className={inp} placeholder="Note (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
@@ -120,7 +132,7 @@ export default function JournalTab() {
             {stats.tx.map((t) => (
               <p key={t.t} className="mt-2 text-sm">
                 <b className="font-medium">{t.t}</b>: {t.days} {t.days === 1 ? 'day' : 'days'}. Average severity {f1(t.a)} with it, {f1(t.b)} without.
-                {t.days < 5 && <span className="ml-2 rounded-full border border-ink-soft px-2 py-0.5 text-xs">Too few days to trust</span>}
+                {t.days < 5 && <span className="ml-2 rounded-full bg-sun px-2.5 py-0.5 text-xs font-semibold text-sun-ink">Too few days to trust</span>}
               </p>
             ))}
             <p className="mt-2 text-xs text-ink-soft">This shows what happened alongside a treatment, not what caused it. Symptoms also change on their own.</p>
@@ -129,7 +141,7 @@ export default function JournalTab() {
 
         <section>
           <div className="flex items-center justify-between"><h2 className={h2}>Entries</h2><button onClick={clearJournal} className={lnk}>Clear all</button></div>
-          <ul className="mt-2 max-h-72 divide-y divide-rule overflow-y-auto border-y border-rule text-sm">
+          <ul className={`${box} mt-2 max-h-72 divide-y divide-rule overflow-y-auto px-4 text-sm`}>
             {[...entries].reverse().map((e) => (
               <li key={e.id} className="flex items-start justify-between gap-3 py-2">
                 <span><span className="font-medium">{fmtDate(e.date)}</span>, severity {e.sev}/10. {e.sym.join(', ') || 'No symptoms picked'}.{e.tx && <> Treatment: {e.tx}.</>}{e.note && <> “{e.note}”</>}</span>

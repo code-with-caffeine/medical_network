@@ -21,7 +21,7 @@ const TITLES = {
 };
 
 export default function Home() {
-  const { route } = useApp();
+  const { route, go, user, setAuthModal } = useApp();
   const View = VIEWS[route] || FindTab;
   const main = useRef(null);
   const first = useRef(true);
@@ -41,10 +41,15 @@ export default function Home() {
       <SearchStrip />
       <main ref={main} tabIndex={-1} className="mx-auto min-h-[70vh] max-w-5xl px-4 pb-28 pt-6 outline-none md:pb-16">
         <View />
-        <p className="mt-16 max-w-2xl text-xs text-ink-soft">
-          {/* Prototype with fictional data, saved only in this browser. Matching uses simple symptom overlap as a stand-in for a trained model. Do not enter real patient information.{' '} */}
-          {/* <Link href="/admin" className="inline-flex min-h-11 items-center underline">Demo tools</Link> */}
-        </p>
+        <footer className="mt-16 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-xs text-ink-soft">
+          <span>Peer experience only — not medical advice.</span>
+          <button onClick={() => go('insights')} className="inline-flex min-h-9 items-center underline underline-offset-2 hover:text-ink">Compare outcomes</button>
+          <button onClick={() => go('share')} className="inline-flex min-h-9 items-center underline underline-offset-2 hover:text-ink">Share your journey</button>
+          {!user && (
+            <button onClick={() => setAuthModal('register')} className="inline-flex min-h-9 items-center underline underline-offset-2 hover:text-ink">Save across devices (optional)</button>
+          )}
+          <Link href="/admin" className="ml-auto inline-flex min-h-9 items-center underline underline-offset-2 hover:text-ink">Admin &amp; demo tools</Link>
+        </footer>
       </main>
       <BottomBar />
     </>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '../lib/store';
 import { OUT } from '../lib/data';
-import { Chips, btn, btn2, lnk, inp, h1, h2, Status, useDraft } from './ui';
+import { Chips, btn, btn2, lnk, inp, box, h1, h2, Status, useDraft } from './ui';
 
 const BLANK = { cond: '', tx: '', out: 'improved', sym: [], consent: false };
 
@@ -40,9 +40,9 @@ export default function DoctorPortal() {
 
   return (
     <div>
-      <div className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule pb-4 text-sm">
+      <div className={`${box} mb-8 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm`}>
         <label className="flex items-center gap-2">Demo: signed in as
-          <select aria-label="Signed in as" className="min-h-10 rounded border [border-color:var(--rule)] [background:var(--surface)] px-2" value={id} onChange={(e) => setMe(e.target.value)}>
+          <select aria-label="Signed in as" className="min-h-10 rounded-lg border-2 [border-color:var(--rule)] [background:var(--surface)] px-2" value={id} onChange={(e) => setMe(e.target.value)}>
             {Object.values(doctors).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
         </label>
@@ -51,7 +51,7 @@ export default function DoctorPortal() {
       </div>
 
       {!verified && (
-        <p className="mb-8 max-w-2xl rounded border border-ink-soft px-4 py-3 text-sm">
+        <p className="mb-8 max-w-2xl rounded-2xl bg-sun px-4 py-3 text-sm text-sun-ink">
           {doc.status === 'pending'
             ? <>Your licence is awaiting review. Until it is verified you are hidden from patients and cannot publish cases. <Link href="/admin" className="font-medium text-brand underline">Open admin to approve it (demo)</Link>.</>
             : 'This application was rejected.'}
@@ -63,15 +63,15 @@ export default function DoctorPortal() {
           <h1 className={h1}>Requests</h1>
           <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-3">
             {[['cases published', mine.length], ['patient searches matched you', leads[id] || 0], ['consultation requests', incoming.length]].map(([l, v]) => (
-              <div key={l}><dd className="font-serif text-3xl">{v}</dd><dt className="text-sm text-ink-soft">{l}</dt></div>
+              <div key={l} className={`${box} min-w-36 px-5 py-3`}><dd className="font-serif text-4xl text-brand">{v}</dd><dt className="text-sm text-ink-soft">{l}</dt></div>
             ))}
           </dl>
           {incoming.length === 0 ? (
             <p className="mt-8 max-w-xl text-ink-soft">No requests yet. Patients find you when their symptoms match cases you have shared. Share a case to be found sooner.</p>
           ) : (
-            <ul className="mt-8 divide-y divide-rule border-y border-rule">
+            <ul className="mt-8 space-y-3">
               {incoming.map((r) => (
-                <li key={r.id} className="py-4 text-sm">
+                <li key={r.id} className={`${box} p-4 text-sm`}>
                   <div className="flex items-center justify-between gap-3"><span className="font-medium">Anonymous patient, wants {r.slot.toLowerCase()}</span><Status s={r.status} /></div>
                   <p className="text-ink-soft">Symptoms: {r.symptoms.join(', ') || 'none shared'}</p>
                   {r.msg && <p className="mt-1">“{r.msg}”</p>}
@@ -105,9 +105,9 @@ export default function DoctorPortal() {
           <section className="md:pt-12">
             <h2 className={h2}>Your published cases</h2>
             {mine.length === 0 && <p className="mt-2 text-ink-soft">No cases yet.</p>}
-            <ul className="mt-2 divide-y divide-rule border-y border-rule empty:hidden">
+            <ul className="mt-2 space-y-3 empty:hidden">
               {mine.map((x) => (
-                <li key={x.id} className="py-3 text-sm">
+                <li key={x.id} className={`${box} p-4 text-sm`}>
                   <p className="font-medium">{x.cond}: {x.tx}</p>
                   <p className="text-ink-soft">{x.sym.join(', ')}. {OUT[x.out]}.</p>
                   <button onClick={() => removeCase(x.id, 'Case unpublished')} className={lnk}>Unpublish</button>
@@ -139,7 +139,7 @@ export default function DoctorPortal() {
               <input aria-label="Specialty" className={inp} placeholder="Specialty" value={reg.spec} onChange={(e) => setReg({ ...reg, spec: e.target.value })} />
               <input aria-label="City" className={inp} placeholder="City" value={reg.city} onChange={(e) => setReg({ ...reg, city: e.target.value })} />
               <input aria-label="Licence number" className={inp} placeholder="Medical council licence number" value={reg.licence} onChange={(e) => setReg({ ...reg, licence: e.target.value })} />
-              {regErr && <p role="alert" className="text-sm font-medium text-red-800">{regErr}</p>}
+              {regErr && <p role="alert" className="rounded-xl bg-coral px-3 py-2 text-sm font-medium text-coral-ink">{regErr}</p>}
               <button className={btn}>Submit for verification</button>
             </form>
           </section>

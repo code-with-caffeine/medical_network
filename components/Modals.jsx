@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useApp } from '../lib/store';
 import { rate } from '../lib/data';
-import { btn, btn2, inp, h2, Modal, Status } from './ui';
+import { btn, btn2, inp, h2, Modal, Status, Avatar } from './ui';
 
 export function RequestModal() {
   const { modalDoc, setModalDoc, doctors, searched, sendRequest } = useApp();
@@ -14,7 +14,7 @@ export function RequestModal() {
   return (
     <Modal title="Request consultation" onClose={() => setModalDoc(null)}>
       <form onSubmit={submit} className="space-y-3">
-        <h2 className={h2}>Ask {doctors[modalDoc].name} for a consultation</h2>
+        <div className="flex items-center gap-3"><Avatar name={doctors[modalDoc].name} size="h-12 w-12 text-lg" /><h2 className={h2}>Ask {doctors[modalDoc].name} for a consultation</h2></div>
         <p className="text-sm text-ink-soft">{searched?.length ? `Your symptoms will be shared: ${searched.join(', ')}.` : 'No symptoms selected. Search first to share them.'} Your name is not shared.</p>
         <textarea autoFocus aria-label="Message" rows={3} className={inp} placeholder="Anything the doctor should know (optional)" value={msg} onChange={(e) => setMsg(e.target.value)} />
         <select aria-label="Preferred time" className={inp} value={slot} onChange={(e) => setSlot(e.target.value)}><option>This week</option><option>Next week</option><option>Anytime</option></select>
@@ -38,7 +38,7 @@ export function ProfileModal() {
     <Modal title="Doctor profile" onClose={() => setProfileDoc(null)}>
       <div className="space-y-3 text-sm">
         <div className="flex items-start justify-between gap-2">
-          <div><h2 className={h2}>{d.name}</h2><p className="text-ink-soft">{d.spec}, {d.city}</p></div>
+          <div className="flex items-center gap-3"><Avatar name={d.name} size="h-14 w-14 text-xl" /><div><h2 className={h2}>{d.name}</h2><p className="text-ink-soft">{d.spec}, {d.city}</p></div></div>
           <Status s={d.status} />
         </div>
         <p>Licence {d.licence}. {d.accepting ? 'Accepting new patients.' : 'Not accepting new patients right now.'}</p>
@@ -91,13 +91,13 @@ export function AuthModal() {
   return (
     <Modal title={isRegister ? 'Sign up' : 'Sign in'} onClose={() => { setError(''); setAuthModal(null); }}>
       <form onSubmit={submit} className="space-y-3">
-        <div className="flex gap-2 border-b border-rule pb-2" role="tablist" aria-label="Authentication mode">
+        <div className="flex gap-1 rounded-full bg-mist p-1" role="tablist" aria-label="Authentication mode">
           <button
             type="button"
             role="tab"
             aria-selected={!isRegister}
             onClick={() => { setError(''); setAuthModal('login'); }}
-            className={`min-h-10 rounded-md px-3 text-sm font-medium ${!isRegister ? 'bg-brand text-white' : 'text-ink-soft hover:text-ink'}`}
+            className={`pop min-h-10 flex-1 rounded-full px-3 text-sm font-semibold ${!isRegister ? 'bg-brand text-white' : 'text-ink-soft hover:text-ink'}`}
           >
             Sign in
           </button>
@@ -106,7 +106,7 @@ export function AuthModal() {
             role="tab"
             aria-selected={isRegister}
             onClick={() => { setError(''); setAuthModal('register'); }}
-            className={`min-h-10 rounded-md px-3 text-sm font-medium ${isRegister ? 'bg-brand text-white' : 'text-ink-soft hover:text-ink'}`}
+            className={`pop min-h-10 flex-1 rounded-full px-3 text-sm font-semibold ${isRegister ? 'bg-brand text-white' : 'text-ink-soft hover:text-ink'}`}
           >
             Sign up
           </button>
@@ -128,12 +128,12 @@ export function AuthModal() {
             <option value="doctor">Doctor</option>
           </select>
         )}
-        {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+        {error && <p className="rounded-xl bg-coral px-3 py-2 text-sm font-medium text-coral-ink" role="alert">{error}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <button
             type="button"
             onClick={() => { setError(''); setAuthModal(isRegister ? 'login' : 'register'); }}
-            className="text-sm font-medium text-brand underline underline-offset-2"
+            className="min-h-10 text-sm font-semibold text-brand underline decoration-2 underline-offset-4"
           >
             {isRegister ? 'Already have an account? Sign in' : 'New here? Create account'}
           </button>

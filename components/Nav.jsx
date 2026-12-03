@@ -1,6 +1,8 @@
 'use client';
 // Top bar (desktop), bottom tab bar (phones), and the "your search" strip.
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../lib/store';
+import { Avatar } from './ui';
 import Bell from './Bell';
 
 function DarkToggle() {
@@ -39,8 +41,8 @@ const PATHS = {
   cases: <><path d="M9 4h6v3H9z" /><path d="M7 6H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1" /><path d="M9 12h6M9 16h4" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 20a8 8 0 0 1 16 0" /></>,
 };
-const Icon = ({ name }) => (
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[name]}</svg>
+const Icon = ({ name, size = 22 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[name]}</svg>
 );
 
 const PATIENT = [['find', 'Find', 'find'], ['journal', 'Journal', 'journal'], ['messages', 'Messages', 'messages'], ['doctors', 'Doctors', 'doctors']];
@@ -56,41 +58,70 @@ function useNav() {
   return { items, active, badge };
 }
 
-const Badge = ({ n }) => n > 0 ? <span className="ml-1.5 min-w-5 rounded-full bg-brand px-1.5 text-center text-xs text-white" aria-label={`${n} new`}>{n}</span> : null;
+const Badge = ({ n }) => n > 0 ? <span className="bounce-in ml-1.5 min-w-5 rounded-full bg-hl px-1.5 text-center text-xs font-bold text-ink" aria-label={`${n} new`}>{n}</span> : null;
+
+// Heart-in-a-bubble mark: two people, one conversation.
+const Mark = () => (
+  <span aria-hidden="true" className="wiggle inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-brand text-white shadow-[0_2px_0_0_var(--color-brand-dark)]">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 20.5s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10z" /></svg>
+  </span>
+);
+
+function AccountMenu() {
+  const { user, setAuthModal, logout } = useApp();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  if (!user) {
+    return (
+      <>
+        <button onClick={() => setAuthModal('login')} className="hidden min-h-11 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-ink-soft hover:text-ink lg:block">Sign in</button>
+        <button onClick={() => setAuthModal('register')} className="pop min-h-10 whitespace-nowrap rounded-full bg-hl px-4 text-sm font-bold text-ink hover:-translate-y-px">Sign up</button>
+      </>
+    );
+  }
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Account menu for ${user.name}`} className="pop inline-flex h-11 items-center rounded-full pr-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"><Avatar name={user.name} size="h-9 w-9 text-sm" /></button>
+      {open && (
+        <div className="slide-up absolute right-0 z-30 mt-2 w-56 rounded-2xl border p-2 shadow-xl" style={{ background: 'var(--surface)', borderColor: 'var(--rule)' }}>
+          <p className="truncate px-3 py-1.5 text-sm font-semibold">{user.name}</p>
+          <p className="truncate px-3 pb-2 text-xs text-ink-soft">{user.email}</p>
+          <button onClick={() => { setOpen(false); logout(); }} className="min-h-10 w-full rounded-xl px-3 text-left text-sm font-semibold hover:bg-tint">Sign out</button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function TopBar() {
-  const { mode, go, user, setAuthModal, logout } = useApp();
+  const { mode, go } = useApp();
   const { items, active, badge } = useNav();
+  const seg = (on) => `pop min-h-9 rounded-full px-3 text-sm font-semibold ${on ? 'bg-brand text-white' : 'text-ink-soft hover:text-ink'}`;
   return (
-    <header className="sticky top-0 z-20 border-b border-rule bg-mist/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-5xl items-center gap-4 px-4">
-        <button onClick={() => go(mode === 'doctor' ? 'd/requests' : 'find')} className="inline-flex min-h-11 items-center font-serif text-2xl text-ink">Humraahi</button>
-        <nav aria-label="Main" className="ml-4 hidden gap-1 md:flex">
-          {items.map(([id, label]) => (
+    <header className="sticky top-0 z-20 border-b border-rule bg-mist/90 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-5xl items-center gap-2 px-3 sm:gap-3 sm:px-4">
+        <button onClick={() => go(mode === 'doctor' ? 'd/requests' : 'find')} aria-label="Humraahi home" className="inline-flex min-h-11 items-center gap-2 font-serif text-2xl text-ink"><Mark /><span className="hidden min-[400px]:inline">Humraahi</span></button>
+        <nav aria-label="Main" className="ml-3 hidden gap-1 md:flex">
+          {items.map(([id, label, icon]) => (
             <button key={id} onClick={() => go(id)} aria-current={active(id) ? 'page' : undefined}
-              className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium ${active(id) ? 'border-brand text-brand' : 'border-transparent text-ink-soft hover:text-ink'}`}>
-              {label}<Badge n={badge(id)} />
+              className={`pop inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ${active(id) ? 'bg-tint text-brand' : 'text-ink-soft hover:bg-tint/60 hover:text-ink'}`}>
+              <Icon name={icon} size={18} />{label}<Badge n={badge(id)} />
             </button>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1">
-          <button onClick={() => go(mode === 'doctor' ? 'find' : 'd/requests')} className="min-h-11 rounded-md px-3 text-sm font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline">
-            {mode === 'doctor' ? 'Patient view' : "I'm a doctor"}
-          </button>
-          {user ? (
-            <button onClick={logout} title={`Signed in as ${user.email}`} className="min-h-11 rounded-md px-3 text-sm font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline">
-              Sign out ({user.name.split(' ')[0]})
-            </button>
-          ) : (
-            <>
-              <button onClick={() => setAuthModal('login')} className="min-h-11 rounded-md px-3 text-sm font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline">
-                Sign in
-              </button>
-              <button onClick={() => setAuthModal('register')} className="min-h-11 rounded-md border border-brand px-3 text-sm font-medium text-brand hover:bg-brand/5">
-                Sign up
-              </button>
-            </>
-          )}
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div role="group" aria-label="View as" className="flex rounded-full bg-tint p-0.5">
+            <button onClick={() => mode === 'doctor' && go('find')} aria-pressed={mode !== 'doctor'} className={seg(mode !== 'doctor')}>Patient</button>
+            <button onClick={() => mode !== 'doctor' && go('d/requests')} aria-pressed={mode === 'doctor'} className={seg(mode === 'doctor')}>Doctor</button>
+          </div>
+          <AccountMenu />
           <DarkToggle />
           <Bell />
         </div>
@@ -103,13 +134,13 @@ export function BottomBar() {
   const { go } = useApp();
   const { items, active, badge } = useNav();
   return (
-    <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-mist md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <nav aria-label="Main (mobile)" className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-mist/95 backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map(([id, label, icon]) => (
           <button key={id} onClick={() => go(id)} aria-current={active(id) ? 'page' : undefined}
-            className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium ${active(id) ? 'text-brand' : 'text-ink-soft'}`}>
-            <Icon name={icon} />{label}
-            {badge(id) > 0 && <span className="absolute right-[28%] top-1.5 min-w-5 rounded-full bg-brand px-1 text-center text-xs text-white" aria-label={`${badge(id)} new`}>{badge(id)}</span>}
+            className={`pop relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${active(id) ? 'text-brand' : 'text-ink-soft'}`}>
+            <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${active(id) ? 'bg-tint' : ''}`}><Icon name={icon} /></span>{label}
+            {badge(id) > 0 && <span className="absolute right-[22%] top-1 min-w-5 rounded-full bg-hl px-1 text-center text-xs font-bold text-ink" aria-label={`${badge(id)} new`}>{badge(id)}</span>}
           </button>
         ))}
       </div>
@@ -125,8 +156,8 @@ export function SearchStrip() {
   return (
     <div className="border-b border-rule bg-mist">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-1.5 text-sm">
-        <span className="min-w-0 truncate text-ink-soft">Your search: <span className="text-ink">{list.slice(0, 2).join(', ')}{list.length > 2 ? ` and ${list.length - 2} more` : ''}</span></span>
-        <button onClick={() => go('find')} className="min-h-10 shrink-0 font-medium text-brand underline underline-offset-2">Edit search</button>
+        <span className="min-w-0 truncate text-ink-soft">Your search: <span className="rounded-full bg-hl px-2.5 py-0.5 font-semibold text-ink">{list.slice(0, 2).join(', ')}{list.length > 2 ? ` and ${list.length - 2} more` : ''}</span></span>
+        <button onClick={() => go('find')} className="min-h-10 shrink-0 font-semibold text-brand underline decoration-2 underline-offset-4">Edit search</button>
       </div>
     </div>
   );

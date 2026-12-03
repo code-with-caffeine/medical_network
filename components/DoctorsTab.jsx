@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../lib/store';
 import { rate } from '../lib/data';
-import { btn2, lnk, inp, box, h1 } from './ui';
+import { btn2, lnk, inp, box, h1, Avatar } from './ui';
 
 export default function DoctorsTab() {
   const { doctors, cases, requests, setModalDoc, setProfileDoc } = useApp();
@@ -19,10 +19,10 @@ export default function DoctorsTab() {
 
   return (
     <div>
-      <h1 className={h1}>Find a doctor</h1>
+      <h1 className={h1}>Find a <span className="rounded-xl bg-hl px-2 text-ink [box-decoration-break:clone]">doctor</span></h1>
       <p className="mt-2 max-w-xl text-ink-soft">Every doctor here has a verified licence and has shared real cases, so you can see their track record before you ask.</p>
-      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-rule py-2 text-sm">
-        <select aria-label="Specialty" className="min-h-10 rounded border [border-color:var(--rule)] [background:var(--surface)] px-2" value={spec} onChange={(e) => setSpec(e.target.value)}>
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-rule px-4 py-2 text-sm [background:var(--surface)]">
+        <select aria-label="Specialty" className="min-h-10 rounded-lg border-1 [border-color:var(--rule)] [background:var(--surface)] px-2" value={spec} onChange={(e) => setSpec(e.target.value)}>
           <option value="all">All specialties</option>{specs.map((s) => <option key={s}>{s}</option>)}
         </select>
         <input aria-label="City" className={`${inp} !min-h-10 max-w-[11rem]`} placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} />
@@ -34,10 +34,10 @@ export default function DoctorsTab() {
         {list.map((d) => {
           const sent = requests.find((r) => r.doc === d.id && r.status === 'pending');
           return (
-            <div key={d.id} className={`${box} p-4`}>
+            <div key={d.id} className={`${box} lift p-4`}>
               <div className="flex items-start justify-between gap-2">
-                <div><p className="font-medium">{d.name}</p><p className="text-sm text-ink-soft">{d.spec}, {d.city}</p></div>
-                <span className={`rounded-full border px-2.5 py-0.5 text-xs ${d.accepting ? 'border-brand text-brand' : 'border-rule text-ink-soft'}`}>{d.accepting ? 'Accepting' : 'Full'}</span>
+                <div className="flex items-center gap-3"><Avatar name={d.name} /><div><p className="font-semibold">{d.name}</p><p className="text-sm text-ink-soft">{d.spec}, {d.city}</p></div></div>
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${d.accepting ? 'bg-mint text-mint-ink' : 'bg-mist text-ink-soft'}`}>{d.accepting ? 'Accepting' : 'Full'}</span>
               </div>
               <p className="mt-2 text-sm">{d.n ? `${d.n} cases shared, ${d.rate}% weighted improvement` : 'No cases shared yet'}</p>
               <div className="mt-3 flex items-center gap-3">

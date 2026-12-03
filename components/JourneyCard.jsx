@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { useApp } from '../lib/store';
 import { OUT } from '../lib/data';
-import { btn2, lnk } from './ui';
+import { btn2, lnk, box } from './ui';
 
 const REASONS = ['Contains personal details', 'Medically dangerous', 'Spam or fake'];
-const TAG = { improved: 'border-brand text-brand', partial: 'border-ink-soft text-ink-soft', none: 'border-rule text-ink-soft' };
+const TAG = { improved: 'bg-mint text-mint-ink', partial: 'bg-sun text-sun-ink', none: 'bg-mist text-ink-soft' };
+const FACE = { improved: '😊', partial: '🙂', none: '😐' };
 
 export default function JourneyCard({ x }) {
   const { doctors, saved, toggleSave, openThread, setModalDoc, reportCase, searched } = useApp();
@@ -18,22 +19,22 @@ export default function JourneyCard({ x }) {
   const who = doc ? `Verified by ${doc.name}.` : mentor ? 'Anonymous patient who recovered and is open to questions.' : 'Anonymous patient.';
 
   return (
-    <article className="py-4">
+    <article className={`${box} p-4`}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="font-medium">{x.cond}: <span className="font-normal">{x.tx}</span></h3>
-        <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${TAG[x.out]}`}>{x.out === 'none' ? 'No change' : OUT[x.out][0].toUpperCase() + OUT[x.out].slice(1)}</span>
+        <h3 className="font-semibold">{x.cond}: <span className="font-normal">{x.tx}</span></h3>
+        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${TAG[x.out]}`}><span aria-hidden="true">{FACE[x.out]} </span>{x.out === 'none' ? 'No change' : OUT[x.out][0].toUpperCase() + OUT[x.out].slice(1)}</span>
       </div>
       <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Symptoms">
         {x.sym.map((s) => {
           const hit = mine.includes(s);
           return (
-            <li key={s} className={`rounded px-2 py-0.5 text-sm ${hit ? 'bg-hl text-ink' : 'border border-rule text-ink-soft'}`}>
+            <li key={s} className={`rounded-full px-3 py-0.5 text-sm ${hit ? 'bg-hl font-semibold text-ink' : 'bg-mist text-ink-soft'}`}>
               {s}{hit && <span className="sr-only"> (matches yours)</span>}
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 text-sm text-ink-soft">{mine.length > 0 && <>Shares <b className="font-medium text-ink">{shared} of your {mine.length}</b> symptoms. </>}{who}</p>
+      <p className="mt-2 text-sm text-ink-soft">{mine.length > 0 && <>{Array.from({ length: mine.length }, (_, i) => <span key={i} aria-hidden="true" className={`mr-0.5 inline-block h-2 w-2 rounded-full ${i < shared ? 'bg-brand' : 'bg-rule'}`} />)} Shares <b className="font-semibold text-ink">{shared} of your {mine.length}</b> symptoms. </>}{who}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         {doc && <button onClick={() => setModalDoc(doc.id)} disabled={!doc.accepting} className={`${btn2} !min-h-10`}>{doc.accepting ? 'Request consultation' : 'Not accepting patients'}</button>}
         {x.src === 'patient' && !x.mine && (x.open

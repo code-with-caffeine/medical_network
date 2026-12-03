@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../lib/store';
 import { SCORE, rank, parseSymptoms } from '../lib/data';
-import { Chips, btn, btn2, lnk, inp, box, h1, h2 } from './ui';
+import { Chips, Avatar, Bar, btn, btn2, lnk, inp, box, h1, h2 } from './ui';
 import JourneyCard from './JourneyCard';
 
 const SORTERS = {
@@ -11,6 +11,9 @@ const SORTERS = {
   improved: (a, b) => SCORE[b.out] - SCORE[a.out] || b.s - a.s,
   recent: (a, b) => b.ts - a.ts,
 };
+
+const EXAMPLES = ['always tired, dizzy', 'headaches and nausea', 'can\'t sleep, anxious'];
+const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Up late? You are not alone' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 
 export default function FindTab() {
   const { cases, doctors, requests, hidden, picked, setPicked, searched, search, saved, setModalDoc, setProfileDoc, notify, go } = useApp();
@@ -74,7 +77,7 @@ export default function FindTab() {
 
   const exportSummary = () => {
     const lines = [
-      'MedMatch summary (prototype, fictional data)',
+      'Humraahi summary (prototype, fictional data)',
       `Symptoms searched: ${searched.join(', ')}`,
       `Most common diagnosis among similar journeys: ${res.top}`,
       '', 'What similar people tried (reported improvement):',
@@ -85,7 +88,7 @@ export default function FindTab() {
     ];
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain' }));
     const a = document.createElement('a');
-    a.href = url; a.download = 'medmatch-summary.txt'; a.click();
+    a.href = url; a.download = 'humraahi-summary.txt'; a.click();
     URL.revokeObjectURL(url);
     notify('Summary downloaded. Bring it to your appointment.');
   };
@@ -96,17 +99,23 @@ export default function FindTab() {
   return (
     <div>
       {!inResults && (
-        <section className="max-w-2xl pb-6 pt-4 md:pt-10">
-          <h1 className={h1}>What are you feeling?</h1>
-          <p className="mt-3 text-lg text-ink-soft">Describe it in your own words, or tap what fits. We will show how people with similar symptoms got better.</p>
-          <form onSubmit={submitHero} className="mt-6">
-            <input aria-label="Describe your symptoms in your own words" className={`${inp} !min-h-14 !text-lg`} placeholder="For example: exhausted, and my heart races when I stand up" value={desc} onChange={(e) => setDesc(e.target.value)} />
-            <p className="mb-2 mt-5 text-sm text-ink-soft">Or tap what fits</p>
-            <Chips picked={picked} setPicked={setPicked} />
-            <button className={`${btn} mt-6 !min-h-12 !px-7 !text-base`}>Find people like me</button>
-          </form>
-          <p className="mt-4 text-sm text-ink-soft">Peer experience only, never a prescription.</p>
-          <button onClick={() => go('insights')} className={`${lnk} mt-1`}>Or see how outcomes compare across conditions</button>
+        <section className="blob -mx-4 rounded-b-[2rem] px-4 pb-8 pt-6 md:mx-0 md:rounded-[2rem] md:px-10 md:pt-12">
+          <div className="max-w-2xl">
+            <p className="bounce-in inline-flex items-center gap-2 rounded-full bg-hl px-3.5 py-1.5 text-sm font-semibold text-ink"> {greeting()} <span aria-hidden="true" className="wiggle inline-block">👋</span></p>
+            <h1 className={`${h1} mt-4`}>What are you <span className="rounded-xl bg-hl px-2 text-ink [box-decoration-break:clone]">feeling</span>?</h1>
+            <p className="mt-4 text-lg text-ink-soft">Tell us in your own words, or tap what fits. We will show you how people like you got better.</p>
+            <form onSubmit={submitHero} className="mt-6">
+              <input aria-label="Describe your symptoms in your own words" className={`${inp} !min-h-14 !rounded-2xl !text-lg`} placeholder="Try: tired, and my heart races" value={desc} onChange={(e) => setDesc(e.target.value)} />
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm"><span className="text-ink-soft">Not sure what to write?</span>
+                {EXAMPLES.map((ex) => <button type="button" key={ex} onClick={() => setDesc(ex)} className="pop min-h-9 rounded-full bg-tint px-3 py-1 font-medium text-brand hover:-translate-y-px">{ex}</button>)}
+              </div>
+              <p className="mb-2 mt-6 text-sm font-semibold text-ink">Or tap what fits {picked.length > 0 && <span className="ml-1 rounded-full bg-brand px-2 py-0.5 text-xs text-white">{picked.length}</span>}</p>
+              <Chips picked={picked} setPicked={setPicked} />
+              <button className={`${btn} mt-7 !min-h-14 !px-8 !text-base`}>Find people like me <span aria-hidden="true">→</span></button>
+            </form>
+            <p className="mt-5 text-sm text-ink-soft">Peer experience only, never a prescription. Anonymous by default.</p>
+            <button onClick={() => go('insights')} className={`${lnk} mt-1`}>Or see how outcomes compare across conditions</button>
+          </div>
         </section>
       )}
 
@@ -132,19 +141,19 @@ export default function FindTab() {
           </aside>
 
           <div className="reveal min-w-0 space-y-10">
-            <details className="border-y border-rule text-sm">
+            <details className="rounded-2xl border border-rule px-4 text-sm [background:var(--surface)]">
               <summary className="flex min-h-11 cursor-pointer items-center justify-between">
                 <span className="font-medium">Refine results</span><span className="text-ink-soft">{res.m.length} matches</span>
               </summary>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pb-3">
                 <label className="flex min-h-10 items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={onlyVerified} onChange={(e) => setOnlyVerified(e.target.checked)} /> Doctor-verified only</label>
                 <label className="flex items-center gap-2">Diagnosis
-                  <select aria-label="Filter by diagnosis" className="min-h-10 rounded border [border-color:var(--rule)] [background:var(--surface)] px-2" value={res.c} onChange={(e) => setCond(e.target.value)}>
+                  <select aria-label="Filter by diagnosis" className="min-h-10 rounded-lg border-2 [border-color:var(--rule)] [background:var(--surface)] px-2" value={res.c} onChange={(e) => setCond(e.target.value)}>
                     <option value="all">All</option>{res.conds.map((c) => <option key={c}>{c}</option>)}
                   </select>
                 </label>
                 <label className="flex items-center gap-2">Sort
-                  <select aria-label="Sort journeys" className="min-h-10 rounded border [border-color:var(--rule)] [background:var(--surface)] px-2" value={sort} onChange={(e) => setSort(e.target.value)}>
+                  <select aria-label="Sort journeys" className="min-h-10 rounded-lg border-2 [border-color:var(--rule)] [background:var(--surface)] px-2" value={sort} onChange={(e) => setSort(e.target.value)}>
                     <option value="match">Best match</option><option value="verified">Doctor-verified first</option><option value="improved">Most improved</option><option value="recent">Most recent</option>
                   </select>
                 </label>
@@ -174,14 +183,17 @@ export default function FindTab() {
 
               <section>
                 <h2 className={h2}>What people tried</h2>
-                <ul className="mt-3 divide-y divide-rule border-y border-rule">
-                  {res.treatments.map((t) => (
-                    <li key={t.name} className="py-3">
-                      <div className="flex justify-between gap-3"><span className="font-medium">{t.name}</span><span className="shrink-0">{t.rate}% improved</span></div>
-                      <div className="mt-2 h-1.5 rounded bg-rule"><div className="h-1.5 rounded bg-brand" style={{ width: `${t.rate}%` }} /></div>
-                      <p className="mt-1.5 text-sm text-ink-soft">
+                <ul className="mt-3 space-y-3">
+                  {res.treatments.map((t, i) => (
+                    <li key={t.name} className={`${box} p-4`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="flex items-center gap-2 font-semibold">{i === 0 && t.n >= 2 && <span aria-hidden="true" title="Top approach" className="wiggle">🏆</span>}{t.name}</span>
+                        <span className="shrink-0 rounded-full bg-mint px-3 py-1 text-sm font-bold text-mint-ink">{t.rate}% improved</span>
+                      </div>
+                      <div className="mt-3"><Bar pct={t.rate} /></div>
+                      <p className="mt-2 text-sm text-ink-soft">
                         {t.n} {t.n === 1 ? 'case' : 'cases'}, {t.ver} doctor-verified.
-                        {t.n < 3 && <span className="ml-2 rounded-full border border-ink-soft px-2 py-0.5 text-xs">Small sample, read with caution</span>}
+                        {t.n < 3 && <span className="ml-2 rounded-full bg-sun px-2.5 py-0.5 text-xs font-semibold text-sun-ink">Small sample, read with caution</span>}
                       </p>
                     </li>
                   ))}
@@ -196,11 +208,11 @@ export default function FindTab() {
                     const doc = doctors[d.id];
                     const sent = requests.find((r) => r.doc === d.id && r.status === 'pending');
                     return (
-                      <div key={d.id} className={`${box} p-4`}>
-                        <p className="font-medium">{doc.name}</p>
-                        <p className="text-sm text-ink-soft">{doc.spec}, {doc.city}</p>
-                        <p className="mt-2 text-sm">{d.n} similar {d.n === 1 ? 'case' : 'cases'}, closest match {Math.round(d.best * 100)}%</p>
-                        <div className="mt-3 flex items-center gap-3">
+                      <div key={d.id} className={`${box} lift p-4`}>
+                        <div className="flex items-center gap-3"><Avatar name={doc.name} />
+                          <div className="min-w-0"><p className="font-semibold">{doc.name}</p><p className="text-sm text-ink-soft">{doc.spec}, {doc.city}</p></div></div>
+                        <p className="mt-3 text-sm"><span className="rounded-full bg-tint px-2.5 py-0.5 font-semibold text-brand">{Math.round(d.best * 100)}% match</span> <span className="ml-1 text-ink-soft">{d.n} similar {d.n === 1 ? 'case' : 'cases'}</span></p>
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
                           <button onClick={() => setModalDoc(d.id)} disabled={!!sent || !doc.accepting} className={btn2}>{sent ? 'Request pending' : doc.accepting ? 'Request consultation' : 'Not accepting patients'}</button>
                           <button onClick={() => setProfileDoc(d.id)} className={lnk}>Profile</button>
                         </div>
@@ -212,13 +224,14 @@ export default function FindTab() {
 
               <section>
                 <h2 className={h2}>Closest journeys</h2>
-                <ul className="mt-3 divide-y divide-rule border-y border-rule">
+                <ul className="mt-3 space-y-3">
                   {res.m.slice(0, 8).map((x) => <li key={x.id}><JourneyCard x={x} /></li>)}
                 </ul>
-                <div className="mt-8 border-l-4 border-brand pl-4">
-                  <p className="font-medium">Been through something similar?</p>
-                  <p className="text-sm text-ink-soft">Sharing your journey anonymously helps the next person find answers faster.</p>
-                  <button onClick={() => go('share')} className={`${btn2} mt-2`}>Share my journey</button>
+                <div className="mt-8 flex flex-col items-start gap-3 rounded-3xl bg-tint p-5 sm:flex-row sm:items-center sm:gap-4">
+                  <span aria-hidden="true" className="wiggle text-4xl">💌</span>
+                  <div className="min-w-0 flex-1"><p className="font-serif text-xl">Been through something similar?</p>
+                  <p className="text-sm text-ink-soft">Sharing your journey anonymously helps the next person find answers faster.</p></div>
+                  <button onClick={() => go('share')} className={btn}>Share my journey</button>
                 </div>
               </section>
             </>)}
@@ -229,7 +242,7 @@ export default function FindTab() {
       {savedCases.length > 0 && (
         <section className="mt-12 max-w-3xl">
           <h2 className={h2}>Saved ({savedCases.length})</h2>
-          <ul className="mt-3 divide-y divide-rule border-y border-rule">{savedCases.map((x) => <li key={x.id}><JourneyCard x={x} /></li>)}</ul>
+          <ul className="mt-3 space-y-3">{savedCases.map((x) => <li key={x.id}><JourneyCard x={x} /></li>)}</ul>
         </section>
       )}
     </div>

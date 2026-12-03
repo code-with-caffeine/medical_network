@@ -4,13 +4,22 @@ import { useEffect, useState } from 'react';
 import { SYMPTOMS } from '../lib/data';
 import { useApp } from '../lib/store';
 
-export const h1 = 'font-serif text-4xl leading-tight md:text-5xl';
+export const h1 = 'font-serif text-4xl leading-[1.05] md:text-5xl';
 export const h2 = 'font-serif text-2xl leading-snug';
-export const inp = 'w-full min-h-11 rounded-md border border-rule px-3 py-2 text-base text-ink placeholder:text-ink-soft/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand [background:var(--surface)] [color:var(--text)] [border-color:var(--rule)]';
-export const btn = 'inline-flex min-h-11 items-center justify-center rounded-md bg-brand px-5 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-40 disabled:hover:bg-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2';
-export const btn2 = 'inline-flex min-h-11 items-center justify-center rounded-md border border-brand px-4 py-2 text-sm font-medium text-brand hover:bg-brand/5 disabled:opacity-40 disabled:hover:bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
-export const lnk = 'inline-flex min-h-10 items-center text-sm font-medium text-brand underline underline-offset-2 hover:text-brand-dark disabled:opacity-40 disabled:no-underline';
-export const box = 'rounded-lg border [border-color:var(--rule)] [background:var(--surface)]';
+export const inp = 'w-full min-h-11 rounded-xl border-2 border-rule px-3.5 py-2 text-base text-ink placeholder:text-ink-soft/70 transition-colors hover:border-brand/50 focus:border-brand focus:outline-none [background:var(--surface)]';
+export const btn = 'pop inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-6 py-2 text-sm font-semibold text-white shadow-[0_3px_0_0_var(--color-brand-dark)] hover:-translate-y-px hover:bg-brand-dark active:translate-y-0.5 active:shadow-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2';
+export const btn2 = 'pop inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-brand px-5 py-2 text-sm font-semibold text-brand hover:bg-tint disabled:opacity-40 disabled:hover:bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
+export const lnk = 'inline-flex min-h-10 items-center text-sm font-semibold text-brand underline decoration-2 underline-offset-4 hover:text-brand-dark disabled:opacity-40 disabled:no-underline';
+export const box = 'rounded-2xl border [border-color:var(--rule)] [background:var(--surface)]';
+
+// Friendly initials avatar. Colour is derived from the name so it stays stable.
+const AV = ['bg-tint text-brand', 'bg-mint text-mint-ink', 'bg-coral text-coral-ink', 'bg-sun text-sun-ink'];
+export function Avatar({ name = '?', size = 'h-11 w-11 text-base' }) {
+  const clean = name.replace(/^(Dr\.?|Prof\.?)\s+/i, '').trim();
+  const ini = clean.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+  const c = AV[[...clean].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AV.length];
+  return <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-full font-serif ${size} ${c}`}>{ini}</span>;
+}
 
 export function Chips({ picked, setPicked }) {
   const toggle = (s) => setPicked(picked.includes(s) ? picked.filter((x) => x !== s) : [...picked, s]);
@@ -18,7 +27,8 @@ export function Chips({ picked, setPicked }) {
     <div className="flex flex-wrap gap-2">
       {SYMPTOMS.map((s) => (
         <button key={s} type="button" onClick={() => toggle(s)} aria-pressed={picked.includes(s)}
-          className={`min-h-11 rounded-full border px-4 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${picked.includes(s) ? 'border-brand bg-brand text-white' : 'border-rule [background:var(--surface)] text-ink hover:border-brand'}`}>
+          className={`pop inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${picked.includes(s) ? 'border-brand bg-brand text-white' : 'border-rule [background:var(--surface)] text-ink hover:-translate-y-px hover:border-brand hover:bg-tint'}`}>
+          {picked.includes(s) && <svg className="bounce-in" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>}
           {s}
         </button>
       ))}
@@ -27,13 +37,13 @@ export function Chips({ picked, setPicked }) {
 }
 
 const STATUS = {
-  pending: 'border-ink-soft text-ink-soft', accepted: 'border-brand text-brand', verified: 'border-brand text-brand',
-  declined: 'border-rule text-ink-soft', rejected: 'border-red-700 text-red-800',
+  pending: 'bg-sun text-sun-ink', accepted: 'bg-mint text-mint-ink', verified: 'bg-mint text-mint-ink',
+  declined: 'bg-mist text-ink-soft', rejected: 'bg-coral text-coral-ink',
 };
-export const Status = ({ s }) => <span className={`rounded-full border px-2.5 py-0.5 text-xs ${STATUS[s] || STATUS.declined}`}>{s}</span>;
+export const Status = ({ s }) => <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${STATUS[s] || STATUS.declined}`}>{s}</span>;
 
 export function Bar({ pct }) {
-  return <div className="h-1.5 rounded bg-rule"><div className="h-1.5 rounded bg-brand" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>;
+  return <div className="h-2.5 overflow-hidden rounded-full bg-tint"><div className="h-2.5 rounded-full bg-brand transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>;
 }
 
 export const Empty = ({ children }) => <p className="text-ink-soft">{children}</p>;
@@ -55,8 +65,8 @@ export function Modal({ title, onClose, children }) {
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-xl border border-rule [background:var(--surface-overlay,var(--surface))] p-5 shadow-xl sm:rounded-xl">
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="slide-up max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-rule [background:var(--surface)] p-6 shadow-xl sm:rounded-3xl">
         {children}
       </div>
     </div>
@@ -67,10 +77,11 @@ export function Toast() {
   const { toast, dismissToast } = useApp();
   if (!toast) return null;
   return (
-    <div role="status" className="fixed bottom-20 left-1/2 z-40 flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-4 rounded-md bg-ink px-4 py-2.5 text-sm text-white shadow-lg md:bottom-6">
+    <div role="status" className="fixed bottom-20 left-1/2 z-40 flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-4 bounce-in rounded-full border border-rule px-5 py-3 text-sm font-medium text-ink shadow-xl md:bottom-6 [background:var(--surface)]">
+      <span aria-hidden="true" className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-hl text-xs text-ink">✓</span>
       <span>{toast.msg}</span>
       {toast.action && (
-        <button onClick={() => { toast.action.fn(); dismissToast(); }} className="min-h-9 font-medium underline underline-offset-2">{toast.action.label}</button>
+        <button onClick={() => { toast.action.fn(); dismissToast(); }} className="min-h-9 font-semibold text-brand underline decoration-2 underline-offset-4">{toast.action.label}</button>
       )}
     </div>
   );

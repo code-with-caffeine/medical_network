@@ -8,8 +8,15 @@
   --color-brand-dark: #263075;
   --color-hl: #F6C445;
   --color-rule: #D5DDE3;
+  --color-tint: #E7EAFB;      /* soft brand wash for chips, hovers, pills */
+  --color-on-brand: #FFFFFF;  /* text on bg-brand */
+  --color-on-hl: #15232B;     /* text on bg-hl */
+  --color-mint: #CFEFE0;  --color-mint-ink: #12573B;
+  --color-coral: #FFDCD3; --color-coral-ink: #8C2B15;
+  --color-sun: #FFF0BF;   --color-sun-ink: #6B4E00;
   --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-serif: "Bricolage Grotesque", "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Figtree", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* ── Semantic surface tokens ─────────────────────────────────────────── */
@@ -21,13 +28,18 @@
 /* Override Tailwind theme tokens in dark mode so text-ink, text-ink-soft,
    border-rule, bg-mist, etc. all flip automatically without touching JSX. */
 html.dark {
-  --color-mist:      #15202a;   /* body bg + bg-mist chips */
+  --color-mist:      #0F171C;   /* body bg + bg-mist chips */
   --color-ink:       #e8eff4;   /* text-ink  → near-white  */
   --color-ink-soft:  #8fa6b4;   /* text-ink-soft → muted   */
   --color-rule:      #2e3f4c;   /* border-rule              */
   --color-brand:     #8b9cf8;   /* lighter purple for dark bg contrast */
   --color-brand-dark:#6b7de8;   /* hover state              */
-  --surface:         #1e2a32;   /* replaces bg-white        */
+  --surface:         #17222A;   /* replaces bg-white        */
+  --color-tint:      #26304f;
+  --color-on-brand:  #0F171C;
+  --color-mint: #1d3a30;  --color-mint-ink: #9fe3c3;
+  --color-coral: #442823; --color-coral-ink: #ffb4a3;
+  --color-sun: #3f3517;   --color-sun-ink: #f6d77a;
   color-scheme: dark;
 }
 
@@ -43,11 +55,35 @@ body {
 
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 
+/* On the lighter dark-mode brand, white text fails contrast; flip it everywhere
+   (including the messaging bubbles, which we leave untouched). */
+html.dark .bg-brand.text-white, html.dark .bg-brand .text-white { color: var(--color-on-brand); }
+.bg-hl, .bg-hl.text-ink { color: var(--color-on-hl); }
+html.dark .bg-hl { background: #F6C445; }
+
+.font-serif { font-weight: 700; letter-spacing: -0.02em; }
+
+/* Playful bits */
+.pop:active { transform: scale(0.96); }
+.pop { transition: transform .12s ease, background-color .15s, border-color .15s, box-shadow .15s; }
+.lift { transition: transform .18s ease, box-shadow .18s ease; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -10px rgb(21 35 43 / .35); }
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.wiggle:hover { animation: wiggle .5s ease-in-out; }
+@keyframes bounce-in { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+.bounce-in { animation: bounce-in .35s ease-out both; }
+@keyframes slide-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.slide-up { animation: slide-up .25s ease-out both; }
+.blob { background:
+  radial-gradient(60% 80% at 15% 20%, color-mix(in srgb, var(--color-hl) 35%, transparent), transparent 70%),
+  radial-gradient(50% 70% at 90% 10%, color-mix(in srgb, var(--color-brand) 22%, transparent), transparent 70%); }
+
 /* The one entrance: results appear once when a search first runs. */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .reveal { animation: rise 0.35s ease-out both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal { animation: none; }
+  .reveal, .bounce-in, .slide-up, .wiggle:hover { animation: none; }
+  .lift:hover, .pop:active { transform: none; }
   * { transition-duration: 0.01ms !important; }
 }
